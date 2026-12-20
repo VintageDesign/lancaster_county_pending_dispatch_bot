@@ -6,16 +6,37 @@ import os
 import sys
 import re
 import html as html_lib
+import logging
+import logging.handlers
 
 FEED_URL = "https://www.lcwc911.us/live-incident-list"
 KEYWORDS = ["adamstown"]  # customize these
 POLL_INTERVAL = 30
 
+LOG_FILE = os.environ.get("LOG_FILE")  # unset: log to stderr
+LOG_MAX_BYTES = 100 * 1024 * 1024
+LOG_BACKUP_COUNT = 1
+
+if LOG_FILE:
+    log_handler = logging.handlers.RotatingFileHandler(
+        LOG_FILE, maxBytes=LOG_MAX_BYTES, backupCount=LOG_BACKUP_COUNT
+    )
+else:
+    log_handler = logging.StreamHandler()
+logging.basicConfig(
+    level=os.environ.get("LOG_LEVEL", "INFO").upper(),
+    format="%(asctime)s %(levelname)s %(message)s",
+    handlers=[log_handler],
+)
+log = logging.getLogger("premonition")
+# urllib3 logs request paths at DEBUG, and Telegram URLs contain the bot token.
+logging.getLogger("urllib3").setLevel(logging.WARNING)
+
 TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN")
 CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID")
 
 if not TOKEN or not CHAT_ID:
-    print("Error: TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID must be set as environment variables.")
+    log.critical("TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID must be set as environment variables.")
     sys.exit(1)
 
 REQUEST_HEADERS = {
@@ -24,6 +45,22 @@ REQUEST_HEADERS = {
 }
 
 seen_ids = set()
+
+
+def send_telegram(text):
+    try:
+        resp = requests.post(
+            f"https://api.telegram.org/bot{TOKEN}/sendMessage",
+            data={"chat_id": CHAT_ID, "text": text},
+            timeout=10,
+        )
+        resp.raise_for_status()
+    except requests.RequestException as e:
+        # Don't log the exception text: the request URL contains the bot token.
+        status = getattr(e.response, "status_code", None)
+        log.error("Telegram send failed (%s, HTTP %s)", type(e).__name__, status)
+    else:
+        log.debug("Telegram message sent")
 
 
 def parse_fire_table(page_html):
@@ -58,10 +95,13 @@ def check_feed():
         resp = requests.get(FEED_URL, headers=REQUEST_HEADERS, timeout=10)
         resp.raise_for_status()
     except requests.RequestException as e:
-        print(f"Fetch error: {e}")
+        log.warning("Fetch error: %s", e)
         return
 
-    for incident in parse_fire_table(resp.text):
+    incidents = parse_fire_table(resp.text)
+    log.debug("Fetched %d active fire incidents", len(incidents))
+
+    for incident in incidents:
         combined = f"{incident['type']} {incident['location']}".lower()
         if not any(kw.lower() in combined for kw in KEYWORDS):
             continue
@@ -78,15 +118,12 @@ def check_feed():
             f"{incident['location']}\n"
             f"Units: {incident['units']}"
         )
-        print(message)
-        requests.post(
-            f"https://api.telegram.org/bot{TOKEN}/sendMessage",
-            data={"chat_id": CHAT_ID, "text": message},
-            timeout=10,
-        )
+        log.info("Matched incident: %s", message.replace("\n", " | "))
+        send_telegram(message)
 
 
-print(f"Monitoring {FEED_URL} every {POLL_INTERVAL}s for fire incidents matching: {KEYWORDS}")
+log.info("System online: monitoring %s every %ss for fire incidents matching: %s",
+         FEED_URL, POLL_INTERVAL, KEYWORDS)
 
 while True:
     check_feed()
