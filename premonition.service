@@ -6,6 +6,9 @@ Wants=network-online.target
 [Service]
 Type=simple
 EnvironmentFile=/opt/premonition/share/premonition.env
+# Rotated by the script itself at 100 MB, keeping one old file (premonition.log.1)
+Environment=LOG_FILE=/var/log/premonition/premonition.log
+LogsDirectory=premonition
 ExecStart=/usr/bin/python3 /opt/premonition/premonition.py
 Restart=on-failure
 RestartSec=30

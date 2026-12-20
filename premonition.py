@@ -7,14 +7,26 @@ import sys
 import re
 import html as html_lib
 import logging
+import logging.handlers
 
 FEED_URL = "https://www.lcwc911.us/live-incident-list"
 KEYWORDS = ["adamstown"]  # customize these
 POLL_INTERVAL = 30
 
+LOG_FILE = os.environ.get("LOG_FILE")  # unset: log to stderr
+LOG_MAX_BYTES = 100 * 1024 * 1024
+LOG_BACKUP_COUNT = 1
+
+if LOG_FILE:
+    log_handler = logging.handlers.RotatingFileHandler(
+        LOG_FILE, maxBytes=LOG_MAX_BYTES, backupCount=LOG_BACKUP_COUNT
+    )
+else:
+    log_handler = logging.StreamHandler()
 logging.basicConfig(
     level=os.environ.get("LOG_LEVEL", "INFO").upper(),
     format="%(asctime)s %(levelname)s %(message)s",
+    handlers=[log_handler],
 )
 log = logging.getLogger("premonition")
 # urllib3 logs request paths at DEBUG, and Telegram URLs contain the bot token.
