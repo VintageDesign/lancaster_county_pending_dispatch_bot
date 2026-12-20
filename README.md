@@ -32,20 +32,14 @@ echo 'export TELEGRAM_CHAT_ID="your-chat-id-here"' >> ~/.bashrc
 source ~/.bashrc
 ```
 
-**`.env` file (with a tool like `python-dotenv` or `direnv`)**
-```
-TELEGRAM_BOT_TOKEN=your-token-here
-TELEGRAM_CHAT_ID=your-chat-id-here
-```
-Then: `direnv allow` or load with `source .env` before running.
-
 **systemd service**
 
 Use the provided `premonition.env.example` as a template:
 ```bash
-cp premonition.env.example ~/.config/premonition.env
-chmod 600 ~/.config/premonition.env
-$EDITOR ~/.config/premonition.env
+sudo mkdir -p /opt/premonition/share
+sudo cp premonition.env.example /opt/premonition/share/premonition.env
+sudo chmod 600 /opt/premonition/share/premonition.env
+sudo $EDITOR /opt/premonition/share/premonition.env
 ```
 
 ### Getting your Chat ID
@@ -66,25 +60,21 @@ The script polls the feed every 30 seconds and prints/sends alerts for any new i
 ## Running as a systemd service (auto-start on boot)
 
 ```bash
-# 1. Set up credentials
-cp premonition.env.example ~/.config/premonition.env
-chmod 600 ~/.config/premonition.env
-$EDITOR ~/.config/premonition.env
+# 1. Install script and credentials
+sudo mkdir -p /opt/premonition/share
+sudo cp premonition.py /opt/premonition/premonition.py
+sudo cp premonition.env.example /opt/premonition/share/premonition.env
+sudo chmod 600 /opt/premonition/share/premonition.env
+sudo $EDITOR /opt/premonition/share/premonition.env
 
-# 2. Install the service
-mkdir -p ~/.config/systemd/user
-cp premonition.service ~/.config/systemd/user/
-systemctl --user daemon-reload
-systemctl --user enable --now premonition.service
+# 2. Install and enable the service
+sudo cp premonition.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now premonition.service
 
 # 3. Check status / logs
-systemctl --user status premonition.service
-journalctl --user -u premonition.service -f
-```
-
-If the machine boots without an active login session, also run:
-```bash
-loginctl enable-linger $USER
+sudo systemctl status premonition.service
+sudo journalctl -u premonition.service -f
 ```
 
 ## Customization
