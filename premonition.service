@@ -5,8 +5,8 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-EnvironmentFile=%h/.config/premonition.env
-ExecStart=/usr/bin/python3 /home/riley/git/lancaster_county_pending_dispatch_bot/premonition.py
+EnvironmentFile=/opt/premonition/share/premonition.env
+ExecStart=/usr/bin/python3 /opt/premonition/premonition.py
 Restart=on-failure
 RestartSec=30
 StandardOutput=journal

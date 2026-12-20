@@ -88,6 +88,13 @@ def check_feed():
 
 print(f"Monitoring {FEED_URL} every {POLL_INTERVAL}s for fire incidents matching: {KEYWORDS}")
 
+message = f"System online and monitoring for keywords: {KEYWORDS}"
+requests.post(
+    f"https://api.telegram.org/bot{TOKEN}/sendMessage",
+    data={"chat_id": CHAT_ID, "text": message},
+    timeout=10,
+)
+
 while True:
     check_feed()
     time.sleep(POLL_INTERVAL)
