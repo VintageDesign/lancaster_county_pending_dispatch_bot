@@ -16,6 +16,7 @@ Two environment variables are required before running:
 |---|---|
 | `TELEGRAM_BOT_TOKEN` | Bot token from [@BotFather](https://t.me/BotFather) |
 | `TELEGRAM_CHAT_ID` | ID of the chat/group to post alerts to |
+| `LOG_LEVEL` | Optional. `DEBUG`, `INFO` (default), `WARNING`, `ERROR` |
 
 ### Setting environment variables
 
@@ -55,7 +56,7 @@ sudo $EDITOR /opt/premonition/share/premonition.env
 python3 premonition.py
 ```
 
-The script polls the feed every 30 seconds and prints/sends alerts for any new incident matching the keywords in `KEYWORDS`.
+The script polls the feed every 30 seconds and sends a Telegram alert for any new incident matching the keywords in `KEYWORDS`. Startup, matched incidents, fetch errors and Telegram send failures are written to the log (stderr, so the journal under systemd). Set `LOG_LEVEL=DEBUG` to also log every poll.
 
 ## Running as a systemd service (auto-start on boot)
 
